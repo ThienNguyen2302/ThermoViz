@@ -12,6 +12,7 @@ thiserror = "2"
 directories = "6"
 rusqlite = { version = "0.38", features = ["bundled"] }
 time = { version = "0.3", features = ["formatting"] }
+calamine = "0.31"
 
 [dev-dependencies]
 tempfile = "3"
