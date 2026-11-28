@@ -1,0 +1,10 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "ideal_gas_app",
+  "run": [
+    "uv",
+    "run",
+    "ideal_gas_app.py"
+  ],
+  "timeout_secs": 30
+}
