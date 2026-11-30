@@ -13,6 +13,10 @@ directories = "6"
 rusqlite = { version = "0.38", features = ["bundled"] }
 time = { version = "0.3", features = ["formatting"] }
 calamine = "0.31"
+eframe = "0.31"
+egui_extras = "0.31"
+egui_plot = "0.31"
+rfd = "0.15"
 
 [dev-dependencies]
 tempfile = "3"
