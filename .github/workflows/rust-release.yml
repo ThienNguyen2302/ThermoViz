@@ -1,0 +1,77 @@
+name: Rust Release Artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            archive: thermoviz-windows-x86_64.zip
+            executable: thermoviz.exe
+          - os: macos-latest
+            archive: thermoviz-macos-native.tar.gz
+            executable: thermoviz
+          - os: ubuntu-latest
+            archive: thermoviz-linux-x86_64.tar.gz
+            executable: thermoviz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ubuntu native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            build-essential \
+            libegl1-mesa-dev \
+            libfontconfig1-dev \
+            libgl1-mesa-dev \
+            libwayland-dev \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxcb-cursor-dev \
+            libxcb-randr0-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxcursor-dev \
+            libxfixes-dev \
+            libxi-dev \
+            libxinerama-dev \
+            libxrandr-dev \
+            pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - run: cargo build --release --locked
+
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -LiteralPath "target/release/${{ matrix.executable }}" -DestinationPath "target/release/${{ matrix.archive }}"
+
+      - name: Package macOS executable
+        if: runner.os == 'macOS'
+        run: tar -czf "target/release/${{ matrix.archive }}" -C target/release "${{ matrix.executable }}"
+
+      - name: Package Linux executable
+        if: runner.os == 'Linux'
+        run: tar -czf "target/release/${{ matrix.archive }}" -C target/release "${{ matrix.executable }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: target/release/${{ matrix.archive }}
+          if-no-files-found: error

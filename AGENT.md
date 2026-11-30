@@ -1,65 +1,79 @@
 # ThermoViz agent guide
 
-## What this project is
+## Project
 
-ThermoViz is a Python desktop application for exploring experimental datasets and, in the current codebase, storing them in SQLite. The UI is Tkinter-based and centered around loading Excel files, plotting columns, and saving/loading runs. The database layer also includes a richer network-modeling schema for components, relationships, and measurements.
+ThermoViz is a native Rust desktop application. The user-facing run path starts
+the Rust executable directly and does not depend on a Python runtime, bridge,
+or web server. The UI supports Excel import, a data table, scatter plotting,
+and saving, browsing, loading, and deleting runs. SQLite also provides data
+storage for network components, relationships, and measurements.
 
-## Repository layout
+## Rust crate layout
 
-- `ideal_gas_app.py`: Tkinter app entry point and UI logic.
-- `database.py`: SQLite data layer (`ThermoVizDatabase`).
-- `tests/`: pytest coverage for database behavior and import smoke checks.
-- `README.md`: project overview and user-facing workflow.
-- `sample_data.xlsx`: sample Ideal Gas Law dataset.
-- `test_imports.py`: import and Tkinter availability smoke test.
+- `Cargo.toml` and `Cargo.lock`: crate metadata and locked dependencies.
+- `src/main.rs`: native desktop executable entry point.
+- `src/lib.rs`: library module declarations and public exports.
+- `src/app.rs`: native UI and application interaction.
+- `src/app_state.rs`: UI state and application operations.
+- `src/import.rs`: Excel workbook import.
+- `src/model.rs`: tabular dataset model and validation.
+- `src/database.rs`: SQLite persistence, run management, and network data.
+- `tests/`: Rust integration tests for UI/state behavior, imports, datasets,
+  run storage, and database compatibility/network behavior.
+- `sample_data.xlsx`: sample workbook for manual import and GUI validation.
+- `.github/workflows/rust-ci.yml`: cross-platform formatting, test, and build
+  workflow.
+- `.github/workflows/rust-release.yml`: tagged, platform-native release
+  artifact builds.
 
-## Working commands
+## Cargo commands
 
-Use the repo-managed environment via `uv`.
+Run these commands from the repository root with the stable Rust toolchain:
 
-- Install dependencies: `uv sync`
-- Run the app: `uv run ideal_gas_app.py`
-- Run the full suite: `uv run pytest`
-- Run a single file: `uv run pytest tests/test_database_runs.py -q`
-- Run one specific test: `uv run pytest tests/test_database_network.py -k component_deletion -q`
-- Run the import/Tkinter check: `uv run python test_imports.py`
+```shell
+cargo fmt --check
+cargo test
+cargo run
+cargo build --release
+```
 
-There is no dedicated lint configuration in the repository right now; the active validation path is pytest plus `test_imports.py`.
+The CI workflow runs formatting, locked tests, and a locked release build on
+native Windows, macOS, and Ubuntu runners. Keep the Cargo lockfile in sync
+when dependencies change; CI consumes it with `--locked`.
 
-## Architecture and data flow
+The release workflow runs for pushed `v*` tags and uploads these GitHub Actions
+artifacts: `thermoviz-windows-x86_64.zip`,
+`thermoviz-macos-native.tar.gz`, and `thermoviz-linux-x86_64.tar.gz`. They
+contain `thermoviz.exe` on Windows and `thermoviz` on macOS and Linux,
+respectively. These are workflow artifacts, not published GitHub Release
+assets.
 
-The important picture is:
+## Database and test isolation
 
-1. Excel file is read with pandas.
-2. The DataFrame is displayed and plotted in the Tkinter UI.
-3. The app persists runs through `ThermoVizDatabase.add_run()`.
-4. `database.py` stores JSON payloads for data, columns, and shape, along with metadata like description and file path.
-5. The database layer also supports network entities (`network_components`, `network_relationships`, `measurements`, `app_state`).
+The normal application database remains at the existing user-profile path:
 
-Keep this separation intact: UI logic belongs in `ideal_gas_app.py`; persistence, schema, migration, and query logic belong in `database.py`.
+- Windows: `C:\Users\<username>\.thermoviz\thermoviz.db`
+- macOS/Linux: `~/.thermoviz/thermoviz.db`
 
-## Conventions specific to this repo
+Preserve this database in place and preserve user data. Never use it as test
+input or as a test database. Tests should create isolated temporary SQLite
+databases (the Rust tests use `tempfile` and paths under the temporary
+directory). Keep new tests on the same convention.
 
-- Prefer `ThermoVizDatabase` over ad hoc SQLite code in the UI.
-- Treat the app as a DataFrame-centric desktop tool, not a web app; most state is local and in-memory until saved.
-- Keep new tests isolated from the default home-directory database. The fixtures in `tests/conftest.py` deliberately use `tmp_path`.
-- Preserve the existing JSON-backed storage layout (`data_json`, `columns_json`, `shape_json`, `properties`).
-- When changing schemas or migrations, validate both the current behavior and the legacy migration tests in `tests/test_database_network.py`.
-- The app is local-first and writes to `~/.thermoviz/thermoviz.db` when a custom path is not provided.
+The SQLite layer stores runs and application state and supports network
+components, relationships, and measurements. Maintain compatibility with the
+existing database rather than moving or repurposing it.
 
-## Environment and compatibility
+## Native GUI validation
 
-- Python requirement: `>=3.14` per `pyproject.toml`.
-- The project uses `uv` with `package = false`, so run commands through `uv run ...` instead of expecting an installed project package.
-- Tkinter must work in the environment; the import smoke test checks this separately from dependency import failures.
+Tests and CI builds do not replace manual GUI acceptance. On an appropriate
+native platform, start the app with `cargo run` and verify:
 
-## Editing guidance
+1. The native window opens and the Excel import action loads `sample_data.xlsx`.
+2. The imported data appears in the table.
+3. Selecting columns produces a scatter plot.
+4. A run can be saved, found in the database view, reloaded, and deleted.
 
-- Update the database layer before adding new persistence behavior in the UI.
-- Keep `IdealGasApp` methods focused on orchestrating interactions, not on raw SQL statements.
-- Favor small, targeted tests for any database contract change or UI regression.
-- If you need to validate manually, load `sample_data.xlsx`, choose two columns, plot them, save a run, reload it, and delete it.
-
-## Summary
-
-This repo is a compact Python desktop + SQLite project with a clear separation between the Tkinter UI and the persistence layer. The best way to work safely here is to keep the app logic thin, reuse `ThermoVizDatabase`, and validate with the existing pytest tests and `test_imports.py` smoke check.
+Build and validate each distributable on its appropriate native runner. Do not
+describe Rust builds, tests, GUI acceptance, or release artifacts as validated
+or published until those checks have actually completed.

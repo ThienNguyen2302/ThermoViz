@@ -1,107 +1,91 @@
 # ThermoViz
 
-ThermoViz is a Python desktop application for loading experimental data, exploring relationships between variables, and storing runs in SQLite. The current interface is a Tkinter-based Ideal Gas Law explorer with a database-backed run browser, and the underlying data model is already designed for broader physical-network work.
+ThermoViz is a native Rust desktop application for importing experimental data,
+exploring relationships between variables, and managing runs in SQLite. It
+launches directly as a desktop app; the run workflow does not require Python or
+a web server.
 
-## What it does
+## Features
 
-- Import Excel files (`.xlsx`, `.xls`)
-- Display the loaded dataset in a table
-- Plot selected columns with Matplotlib
-- Save and reload experimental runs in a local SQLite database
-- View saved runs in a Database tab and delete them when needed
+- Import Excel workbooks (`.xlsx` and `.xls`) and inspect the first worksheet.
+- View imported rows and columns in a data table.
+- Choose columns for an interactive scatter plot.
+- Save, reload, browse, and delete experimental runs.
+- Store runs and application data in SQLite.
+- Use the SQLite data layer for network data, including components,
+  relationships, and measurements.
 
-## Project architecture
+## Install Rust
 
-The codebase is organized around a simple split:
+Install the stable Rust toolchain using [rustup](https://rustup.rs/). Ensure
+`rustc` and `cargo` are available in your terminal. If Rust is already
+installed, update the stable toolchain with:
 
-- `ideal_gas_app.py` contains the Tkinter UI. The `IdealGasApp` class owns the loaded DataFrame, the plot canvas, the data table, and the database actions.
-- `database.py` contains the durable storage layer. `ThermoVizDatabase` manages runs, network components, relationships, measurements, and app state.
-- `tests/` contains automated checks for database behavior, migration edge cases, and import/Tkinter smoke coverage.
-- `sample_data.xlsx` is the default dataset for quick validation and manual app testing.
-
-The runtime flow is: Excel file -> pandas DataFrame -> database persistence -> DataFrame reconstruction for plotting and table display.
-
-## Requirements
-
-- Python 3.14+
-- [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- Required packages:
-  - pandas
-  - matplotlib
-  - openpyxl
-  - tkinter (bundled with Python on most environments)
-
-## Setup
-
-```bash
-uv sync
+```shell
+rustup toolchain install stable
+rustup default stable
 ```
 
-## Running the app
+## Run and build
 
-```bash
-uv run ideal_gas_app.py
+From the repository root:
+
+```shell
+cargo test
+cargo run
+cargo build --release
 ```
 
-Then:
+`cargo run` builds and launches the native desktop application. The release
+executable is written to `target/release/` (`thermoviz.exe` on Windows and
+`thermoviz` on macOS and Linux).
 
-1. Click `Load Excel File`
-2. Choose the X and Y columns
-3. Click `Plot Data`
-4. Save or reload runs in the `Database` tab as needed
+## Download a platform build
+
+The tagged-release workflow builds on native Windows, macOS, and Linux runners
+when a `v*` tag is pushed. Download the matching artifact from the Artifacts
+section of that GitHub Actions workflow run:
+
+| Platform | Artifact | Contents |
+| --- | --- | --- |
+| Windows x86_64 | `thermoviz-windows-x86_64.zip` | `thermoviz.exe` |
+| macOS native runner | `thermoviz-macos-native.tar.gz` | `thermoviz` |
+| Linux x86_64 | `thermoviz-linux-x86_64.tar.gz` | `thermoviz` |
+
+These are workflow artifacts; this workflow does not publish GitHub Release
+assets. No installer is required. Each platform's executable must be built and
+validated on its appropriate native runner.
+
+## Try the sample data
+
+Keep the included `sample_data.xlsx` in the repository. Launch ThermoViz, use
+the Excel import action to select that file, then review the imported table and
+select X and Y columns to plot. Save the imported data as a run to try the
+database run browser, reload, and delete actions.
 
 ## Database storage
 
-When no explicit database path is supplied, the app stores its SQLite database in the user profile under:
+By default, the app opens its SQLite database at the existing user-profile
+location:
 
 - Windows: `C:\Users\<username>\.thermoviz\thermoviz.db`
 - macOS/Linux: `~/.thermoviz/thermoviz.db`
 
-The database is used for:
-- saved experimental runs
-- metadata such as description and source file path
-- component and relationship data for physical-network modeling
-- measurement records and persisted app state
+The application uses this database in place; do not remove or replace it when
+upgrading. It stores run data and metadata, application state, and the network
+data model (components, relationships, and measurements). Tests should use
+temporary database files rather than this user database.
 
-## Validation
+## Native GUI validation
 
-Run the suite with:
+On each target platform, run `cargo run` and manually verify that the native
+window opens, `sample_data.xlsx` imports, the table displays the data, a
+scatter plot can be made from selected columns, and runs can be saved, loaded,
+and deleted. This manual acceptance check is separate from `cargo test`.
 
-```bash
-uv run pytest
-```
-
-Run a single file or a single test with:
-
-```bash
-uv run pytest tests/test_database_runs.py -q
-uv run pytest tests/test_database_network.py -k component_deletion -q
-```
-
-Run the dependency and Tkinter smoke check:
-
-```bash
-uv run python test_imports.py
-```
-
-The pytest suite uses temporary SQLite files and does not rely on the user-level database; `test_imports.py` checks both dependency imports and the ability to create a Tkinter root.
-
-## Manual smoke test
-
-A short validation flow for the desktop app is:
-
-```bash
-uv run ideal_gas_app.py
-```
-
-Then:
-
-- load `sample_data.xlsx`
-- select two columns
-- plot the data
-- save the current dataset as a run
-- reload it from the Database tab
-- delete the run
+The Rust build, tests, and native GUI acceptance have not yet been validated
+here; run these checks on a Rust-capable computer and use the platform-native
+CI workflow before relying on a release build.
 
 ## License
 
