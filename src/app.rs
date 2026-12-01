@@ -2,7 +2,11 @@ use eframe::egui;
 use egui_extras::{Column, TableBuilder};
 use egui_plot::{Legend, Plot, PlotPoints, Points};
 
-use crate::{AppState, Database};
+use crate::{AppState, Database, RunSummary};
+
+pub fn run_display_order(runs: &[RunSummary]) -> &[RunSummary] {
+    runs
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -205,7 +209,7 @@ impl ThermoVizApp {
                 }
             })
             .body(|mut body| {
-                for run in runs.iter().rev() {
+                for run in run_display_order(&runs) {
                     body.row(22.0, |mut row| {
                         row.col(|ui| {
                             ui.label(run.id.to_string());

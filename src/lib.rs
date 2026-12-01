@@ -4,7 +4,7 @@ mod database;
 mod import;
 mod model;
 
-pub use app::ThermoVizApp;
+pub use app::{ThermoVizApp, run_display_order};
 pub use app_state::{AppError, AppState};
 pub use database::{
     Component, Database, DatabaseError, Measurement, Relationship, Run, RunSummary,
