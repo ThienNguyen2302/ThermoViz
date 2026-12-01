@@ -1,107 +1,77 @@
 # ThermoViz
 
-ThermoViz is a Python desktop application for loading experimental data, exploring relationships between variables, and storing runs in SQLite. The current interface is a Tkinter-based Ideal Gas Law explorer with a database-backed run browser, and the underlying data model is already designed for broader physical-network work.
+ThermoViz is a native Rust desktop application for importing experimental data, exploring variables, plotting results, and storing runs in SQLite.
 
 ## What it does
 
-- Import Excel files (`.xlsx`, `.xls`)
-- Display the loaded dataset in a table
-- Plot selected columns with Matplotlib
-- Save and reload experimental runs in a local SQLite database
-- View saved runs in a Database tab and delete them when needed
-
-## Project architecture
-
-The codebase is organized around a simple split:
-
-- `ideal_gas_app.py` contains the Tkinter UI. The `IdealGasApp` class owns the loaded DataFrame, the plot canvas, the data table, and the database actions.
-- `database.py` contains the durable storage layer. `ThermoVizDatabase` manages runs, network components, relationships, measurements, and app state.
-- `tests/` contains automated checks for database behavior, migration edge cases, and import/Tkinter smoke coverage.
-- `sample_data.xlsx` is the default dataset for quick validation and manual app testing.
-
-The runtime flow is: Excel file -> pandas DataFrame -> database persistence -> DataFrame reconstruction for plotting and table display.
+- Import Excel workbooks (`.xlsx`, `.xls`)
+- Display loaded datasets in a scrollable table
+- Plot selected numeric columns as a scatter chart
+- Save, browse, reload, and delete experimental runs
+- Preserve the existing SQLite data and network-modeling records
 
 ## Requirements
 
-- Python 3.14+
-- [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- Required packages:
-  - pandas
-  - matplotlib
-  - openpyxl
-  - tkinter (bundled with Python on most environments)
+- Rust stable toolchain
+- A native desktop environment
+- Platform GUI build prerequisites are handled in the CI workflows
 
 ## Setup
 
 ```bash
-uv sync
+rustup toolchain install stable
+rustup default stable
 ```
 
-## Running the app
+## Run from source
 
 ```bash
-uv run ideal_gas_app.py
+cargo run
 ```
 
-Then:
+Use the Plot, Data, and Database tabs to open workbooks, inspect data, choose chart columns, and manage saved runs.
 
-1. Click `Load Excel File`
-2. Choose the X and Y columns
-3. Click `Plot Data`
-4. Save or reload runs in the `Database` tab as needed
+## Release build
+
+```bash
+cargo build --release --locked
+```
+
+The executable is created in `target/release/`. Version tags produce platform-specific archives:
+
+- `thermoviz-windows-x86_64.zip`
+- `thermoviz-macos-native.tar.gz`
+- `thermoviz-linux-x86_64.tar.gz`
 
 ## Database storage
 
-When no explicit database path is supplied, the app stores its SQLite database in the user profile under:
+When no database path is supplied, ThermoViz uses:
 
-- Windows: `C:\Users\<username>\.thermoviz\thermoviz.db`
+- Windows: `%USERPROFILE%\.thermoviz\thermoviz.db`
 - macOS/Linux: `~/.thermoviz/thermoviz.db`
 
-The database is used for:
-- saved experimental runs
-- metadata such as description and source file path
-- component and relationship data for physical-network modeling
-- measurement records and persisted app state
+The database stores runs and metadata plus components, relationships, measurements, and app state. Existing Python-created databases remain compatible.
 
 ## Validation
 
-Run the suite with:
-
 ```bash
-uv run pytest
+cargo fmt --check
+cargo test --locked
+cargo clippy --all-targets --locked -- -D warnings
+cargo build --release --locked
 ```
 
-Run a single file or a single test with:
-
-```bash
-uv run pytest tests/test_database_runs.py -q
-uv run pytest tests/test_database_network.py -k component_deletion -q
-```
-
-Run the dependency and Tkinter smoke check:
-
-```bash
-uv run python test_imports.py
-```
-
-The pytest suite uses temporary SQLite files and does not rely on the user-level database; `test_imports.py` checks both dependency imports and the ability to create a Tkinter root.
+Tests use temporary SQLite databases and do not modify the default user database. `sample_data.xlsx` is provided for manual import, plotting, save, reload, and delete validation.
 
 ## Manual smoke test
 
-A short validation flow for the desktop app is:
-
-```bash
-uv run ideal_gas_app.py
-```
-
-Then:
-
-- load `sample_data.xlsx`
-- select two columns
-- plot the data
-- save the current dataset as a run
-- reload it from the Database tab
-- delete the run
+1. Run `cargo run`.
+2. Open `sample_data.xlsx`.
+3. Inspect its rows and columns in Data.
+4. Select two numeric columns in Plot.
+5. Save a run with a description.
+6. Reload the run from Database.
+7. Delete the run and confirm the active view clears.
 
 ## License
 
