@@ -25,7 +25,7 @@ fn app() -> AppState {
 fn cancelled_actions_leave_state_unchanged() {
     let mut app = app();
     let before = app.dataset().cloned();
-    assert_eq!(app.load_dataset_selection(None).unwrap(), false);
+    assert!(!app.load_dataset_selection(None).unwrap());
     assert_eq!(app.save_current(None).unwrap(), None);
     assert_eq!(app.delete_run(1, false).unwrap(), None);
     assert_eq!(app.dataset(), before.as_ref());
